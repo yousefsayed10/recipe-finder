@@ -29,12 +29,9 @@ document.addEventListener('DOMContentLoaded', () => {
         'Dessert': 'tag-dessert'
     };
 
-    // the user id always comes from the session, never from the page or the URL
     const userId = currentUser ? Number(currentUser.id) : null;
-
-    // read the id from the URL: recipe-details.html?id=4
     const params = new URLSearchParams(window.location.search);
-    const recipe = AppStorage.getById('recipes', params.get('id'));
+    const recipe = window.AppStorage ? AppStorage.getById('recipes', params.get('id')) : null;
 
     pageContent.hidden = false;
 
@@ -43,10 +40,34 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
     }
 
-    // this user's favorite rows for this recipe "empty array if none"
+    function getImageSrc(rec) {
+        if (!rec || !rec.image) return '';
+        const raw = String(rec.image).trim();
+        if (!raw) return '';
+        const path = raw.indexOf('images/') === 0 ? raw : 'images/' + raw;
+        return encodeURI(path);
+    }
+
+    function renderRecipeImage(rec) {
+        const src = getImageSrc(rec);
+        if (!src) return;
+        const headingBar = article.querySelector('.detail-heading-bar');
+        if (!headingBar || headingBar.querySelector('.detail-photo')) return;
+
+        const img = document.createElement('img');
+        img.className = 'detail-photo';
+        img.src = src;
+        img.alt = String(rec.name || 'Recipe');
+        img.style.maxWidth = '240px';
+        img.style.borderRadius = '12px';
+        img.style.objectFit = 'cover';
+        img.addEventListener('error', () => img.remove());
+        headingBar.insertBefore(img, headingBar.firstChild);
+    }
+
     function getMyFavorites() {
         return AppStorage.find('favorites', f =>
-            Number(f.userId) === userId && Number(f.recipeId) === recipe.id
+            Number(f.userId) === userId && Number(f.recipeId) === Number(recipe.id)
         );
     }
 
@@ -57,7 +78,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function toggleFavorite() {
-        // the recipe may have been deleted by an admin in the meantime
         if (!AppStorage.getById('recipes', recipe.id)) {
             article.hidden = true;
             notFoundBox.hidden = false;
@@ -75,26 +95,32 @@ document.addEventListener('DOMContentLoaded', () => {
         updateFavoriteButton();
     }
 
-    //show the recipe
-    courseTag.textContent = recipe.course;
-    courseTag.className = 'tag ' + (courseClasses[recipe.course] || '');
-    nameText.textContent = recipe.name;
-    metaText.textContent = 'Recipe ID: ' + recipe.id + ' • Course: ' + recipe.course;
-    descriptionText.textContent = recipe.description;
+    renderRecipeImage(recipe);
 
-    recipe.ingredients.forEach(item => {
+    courseTag.textContent = recipe.course || 'Recipe';
+    courseTag.className = 'tag ' + (courseClasses[recipe.course] || '');
+    nameText.textContent = recipe.name || 'Untitled Recipe';
+    metaText.textContent = 'Recipe ID: ' + recipe.id + (recipe.course ? ' • Course: ' + recipe.course : '');
+    descriptionText.textContent = recipe.description || recipe.instructions || '';
+
+    ingredientList.textContent = '';
+    const ingredients = Array.isArray(recipe.ingredients) ? recipe.ingredients : [];
+    ingredients.forEach(item => {
         const li = document.createElement('li');
-        const name = document.createElement('span');
-        const quantity = document.createElement('strong');
-        name.textContent = item.name;
-        quantity.textContent = item.quantity;
-        li.append(name, ' ', quantity);
+        if (typeof item === 'string') {
+            li.textContent = item;
+        } else if (item && typeof item === 'object') {
+            const name = document.createElement('span');
+            const quantity = document.createElement('strong');
+            name.textContent = item.name || '';
+            quantity.textContent = item.quantity || '';
+            li.append(name, ' ', quantity);
+        }
         ingredientList.appendChild(li);
     });
 
     article.hidden = false;
 
-    // favorite button
     if (userId === null) {
         favoriteBtn.hidden = true;
     } else {
