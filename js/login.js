@@ -1,12 +1,11 @@
 document.addEventListener('DOMContentLoaded', () => {
-    if (typeof getSession === 'function') {
-        const currentUser = getSession();
-        if (currentUser) {
-            window.location.href = currentUser.role === 'admin' ? 'admin-recipes.html' : 'recipes.html';
+    if (typeof redirectIfLoggedIn === 'function') {
+        redirectIfLoggedIn();
+        if (getSession()) {
             return;
         }
     }
-    
+
     const form = document.getElementById('login-form');
     const usernameInput = document.getElementById('login-username');
     const passwordInput = document.getElementById('login-password');
@@ -26,9 +25,10 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        const users = getAll('users');
+        const users = AppStorage.getAll('users');
         const matchedUser = users.find(
-            u => u.username.toLowerCase() === enteredUsername.toLowerCase() && u.password === enteredPassword
+            u => String(u.username || '').toLowerCase() === enteredUsername.toLowerCase() &&
+                 u.password === enteredPassword
         );
 
         if (!matchedUser) {
@@ -37,11 +37,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         setSession(matchedUser);
-
-        if (matchedUser.role === 'admin') {
-            window.location.href = 'admin-recipes.html';
-        } else {
-            window.location.href = 'recipes.html';
-        }
+        window.location.href = getHomePage(matchedUser.role);
     });
 });
