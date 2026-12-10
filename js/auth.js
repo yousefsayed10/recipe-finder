@@ -1,5 +1,4 @@
 
-// Authentication and Session Management
 
 const SESSION_KEY = "recipeFinder_session";
 
@@ -7,13 +6,13 @@ const pages = {
     home: "index.html",
     login: "login.html",
     signup: "signup.html",
-    browse: "browse.html",
+    browse: "recipes.html",
     favorites: "favorites.html",
-    dashboard: "admin.html",
+    dashboard: "admin-recipes.html",
     addRecipe: "add-edit-recipe.html"
 };
 
-// Save user session
+
 function setSession(user) {
     const session = {
         id: user.id,
@@ -26,7 +25,6 @@ function setSession(user) {
     );
 }
 
-// Get current session
 function getSession() {
     try {
         return JSON.parse(
@@ -37,12 +35,12 @@ function getSession() {
     }
 }
 
-// Clear session
+
 function clearSession() {
     sessionStorage.removeItem(SESSION_KEY);
 }
 
-// Get home page based on role
+
 function getHomePage(role) {
     if (role === "admin") {
         return pages.dashboard;
@@ -61,7 +59,7 @@ function requireLogin() {
     return true;
 }
 
-// Check user permissions
+
 function requireRole(role) {
     if (!requireLogin()) {
         return false;
@@ -79,7 +77,7 @@ function requireRole(role) {
     return true;
 }
 
-// Redirect logged-in users
+
 function redirectIfLoggedIn() {
     const user = getSession();
 
@@ -90,7 +88,7 @@ function redirectIfLoggedIn() {
     }
 }
 
-// Logout
+
 function logout() {
     clearSession();
     window.location.replace(pages.login);
