@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ recipe.name }} | RecipeFinder{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/recipes-page.css' %}">
+{% endblock %}
+
+{% block content %}
+<main class="popular-section container">
+  <a class="text-link back-link" href="{% url 'recipe_list' %}">← Back to recipes</a>
+
+  <article class="recipe-card detail-article">
+    <div class="section-heading detail-heading-bar">
+      {% if recipe.image %}
+        <img
+          class="detail-photo"
+          src="{% static 'images/' %}{{ recipe.image }}"
+          alt="{{ recipe.name }}"
+          style="max-width: 240px; border-radius: 12px; object-fit: cover;"
+        >
+      {% endif %}
+
+      <div>
+        <span class="tag {% if recipe.course == 'Appetizer' %}tag-appetizer{% elif recipe.course == 'Main Course' %}tag-main{% elif recipe.course == 'Dessert' %}tag-dessert{% endif %}">
+          {{ recipe.course }}
+        </span>
+        <h1 class="detail-title-text">{{ recipe.name }}</h1>
+        <p class="detail-meta-text">Recipe ID: {{ recipe.id }} • Course: {{ recipe.course }}</p>
+      </div>
+
+      <div class="detail-actions">
+        <form method="post" action="{% url 'toggle_favorite' recipe.pk %}">
+          {% csrf_token %}
+          {% if is_favorited %}
+            <button type="submit" class="btn btn-outline">Remove from Favorites</button>
+          {% else %}
+            <button type="submit" class="btn btn-orange">♥ Add to Favorites</button>
+          {% endif %}
+        </form>
+      </div>
+    </div>
+
+    <div class="recipe-grid detail-layout-grid">
+      <aside class="ingredients-panel">
+        <h2>Ingredients</h2>
+        <ul class="ingredients-table-list">
+          {% for item in ingredients %}
+            <li>
+              <span>{{ item.name }}</span>
+              <strong>{{ item.quantity }}</strong>
+            </li>
+          {% empty %}
+            <li>No ingredients listed.</li>
+          {% endfor %}
+        </ul>
+      </aside>
+
+      <section class="instructions-panel">
+        <h2>Preparation Instructions</h2>
+        <p class="instructions-text">{{ recipe.description|linebreaksbr }}</p>
+      </section>
+    </div>
+  </article>
+</main>
+{% endblock %}
