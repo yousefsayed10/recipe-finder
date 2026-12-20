@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{% if recipe %}Edit Recipe{% else %}Add Recipe{% endif %} | RecipeFinder Admin{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/recipe-form.css' %}">
+  <link rel="stylesheet" href="{% static 'css/admin.css' %}">
+  <link rel="stylesheet" href="{% static 'css/forms-errors.css' %}">
+{% endblock %}
+
+{% block content %}
+<main class="form-page" id="formMain">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="{% url 'admin_recipe_list' %}">Dashboard</a> <span aria-hidden="true">›</span>
+      <span>{% if recipe %}Edit Recipe{% else %}Add Recipe{% endif %}</span>
+    </nav>
+
+    <div class="form-card">
+      <div class="form-heading">
+        <p class="eyebrow">ADMIN <span>•</span> RECIPE MANAGEMENT</p>
+        <h1>{% if recipe %}Edit Recipe{% else %}Add a New Recipe{% endif %}</h1>
+        <p class="form-intro">
+          Fill in the details below. Fields marked <span class="req" aria-hidden="true">*</span><span class="sr-only">with an asterisk</span> are required.
+        </p>
+      </div>
+
+      <form id="recipe-form" method="post"
+            data-check-url="{% url 'recipe_name_taken' %}"
+            data-exclude-id="{{ recipe.pk|default:'' }}">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+
+        {% if recipe %}
+        <div class="form-group">
+          <label for="recipeId">Recipe ID</label>
+          <input type="text" id="recipeId" value="#{{ recipe.pk }}" readonly aria-describedby="idHint">
+          <p class="hint" id="idHint">System-generated ID. Cannot be modified.</p>
+        </div>
+        {% endif %}
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="{{ form.name.id_for_label }}">Recipe name <span class="req" aria-hidden="true">*</span></label>
+            {{ form.name }}
+            <p class="hint">3 to 60 characters. Must be unique in the catalogue.</p>
+            {{ form.name.errors }}
+          </div>
+          <div class="form-group">
+            <label for="{{ form.course.id_for_label }}">Course <span class="req" aria-hidden="true">*</span></label>
+            {{ form.course }}
+            {{ form.course.errors }}
+          </div>
+        </div>
+
+        <fieldset class="ingredients-fieldset">
+          <legend>Ingredients <span class="req" aria-hidden="true">*</span></legend>
+          <p class="hint">At least one ingredient is required. Duplicate ingredient names are not allowed.</p>
+
+          {{ formset.management_form }}
+          {{ formset.non_form_errors }}
+
+          <div class="ingredient-head" aria-hidden="true">
+            <span>Ingredient name</span><span>Quantity</span><span></span>
+          </div>
+
+          <div id="ingredientList">
+            {% for f in formset %}{% include "recipes/_ingredient_row.html" %}{% endfor %}
+          </div>
+
+          <template id="ingredientTemplate">
+            {% include "recipes/_ingredient_row.html" with f=formset.empty_form %}
+          </template>
+
+          <button type="button" class="btn btn-outline btn-add" id="addIngredientBtn">＋ Add ingredient</button>
+        </fieldset>
+
+        <div class="form-group">
+          <label for="{{ form.description.id_for_label }}">Description / instructions <span class="req" aria-hidden="true">*</span></label>
+          {{ form.description }}
+          <p class="hint">Minimum 20 characters. Write each step on a new line for readability.</p>
+          {{ form.description.errors }}
+        </div>
+
+        <div class="form-actions">
+          <span class="spacer"></span>
+          <a class="btn btn-outline" href="{% url 'admin_recipe_list' %}">Cancel</a>
+          <button type="submit" class="btn btn-orange">{% if recipe %}Save Changes{% else %}Save Recipe{% endif %}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</main>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static 'js/recipe_form.js' %}"></script>
+{% endblock %}
