@@ -1,0 +1,3 @@
+.errorlist { list-style: none; margin: 4px 0 0; padding: 0; color: #b3261e; font-size: 0.9rem; }
+.fav-form { display: inline; margin: 0; }
+.ingredient-row[hidden] { display: none; }

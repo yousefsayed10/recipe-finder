@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Explore Recipes | RecipeFinder{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/recipes-page.css' %}">
+  <link rel="stylesheet" href="{% static 'css/recipes-browse.css' %}">
+  <link rel="stylesheet" href="{% static 'css/forms-errors.css' %}">
+{% endblock %}
+
+{% block content %}
+<main id="pageContent">
+
+  <section class="search-section container browse-search-section" aria-labelledby="filterHeading">
+    <div class="browse-intro">
+      <h1 id="filterHeading"><span class="leaf" aria-hidden="true">❧</span> Browse &amp; Search Recipes</h1>
+      <p>Find dishes by recipe name, ingredients on hand, or meal course.</p>
+    </div>
+
+    <form class="search-bar browse-search-form" id="recipeSearchForm" action="{% url 'recipe_list' %}" method="get">
+      <div class="search-field-group">
+        <label for="{{ form.recipe_name.id_for_label }}" class="visible-field-label">Recipe Name</label>
+        <div class="search-input">
+          <span aria-hidden="true">⌕</span>
+          <input type="search" id="{{ form.recipe_name.id_for_label }}" name="recipe_name"
+                 value="{{ form.recipe_name.value|default:'' }}" maxlength="60"
+                 placeholder="e.g., Chicken Pasta, Pancakes...">
+        </div>
+        {{ form.recipe_name.errors }}
+      </div>
+
+      <div class="search-field-group">
+        <label for="{{ form.ingredient.id_for_label }}" class="visible-field-label">Ingredient</label>
+        <div class="search-input">
+          <span aria-hidden="true">🥕</span>
+          <input type="search" id="{{ form.ingredient.id_for_label }}" name="ingredient"
+                 value="{{ form.ingredient.value|default:'' }}" maxlength="40"
+                 placeholder="e.g., Garlic, Berries, Feta...">
+        </div>
+        {{ form.ingredient.errors }}
+      </div>
+
+      <div class="search-field-group">
+        <label for="{{ form.course.id_for_label }}" class="visible-field-label">Course</label>
+        <div class="course-select">{{ form.course }}</div>
+        {{ form.course.errors }}
+      </div>
+
+      <div class="search-actions-group">
+        <button class="btn btn-green search-button" type="submit">Filter</button>
+        <a class="btn btn-outline reset-button" href="{% url 'recipe_list' %}">Clear Filters</a>
+      </div>
+    </form>
+  </section>
+
+  <section class="popular-section container">
+    <div class="section-heading">
+      <h2><span class="leaf" aria-hidden="true">❧</span> All Recipes Catalog</h2>
+      <span class="text-link" aria-live="polite">
+        {% if total == 0 %}No recipes yet{% else %}Showing {{ recipes|length }} of {{ total }} recipe{{ total|pluralize }}{% endif %}
+      </span>
+    </div>
+
+    {% if recipes %}
+    <div class="recipe-grid" id="recipeGrid">
+      {% for recipe in recipes %}
+      <article class="recipe-card">
+        <a class="card-image" href="{% url 'recipe_details' recipe.pk %}" tabindex="-1" aria-hidden="true">
+          {% if recipe.image_file %}
+            <img src="{% static 'images/'|add:recipe.image_file %}" alt="{{ recipe.name }}"
+                 style="width:100%;height:100%;object-fit:cover;display:block;">
+          {% else %}
+            <span class="card-placeholder">🍽️</span>
+          {% endif %}
+        </a>
+        <div class="card-content">
+          <span class="tag tag-{{ recipe.course }}">{{ recipe.get_course_display }}</span>
+          <h3>{{ recipe.name }}</h3>
+          <p class="card-id">Recipe ID: {{ recipe.pk }}</p>
+          <p class="card-desc">{{ recipe.description|truncatechars:110 }}</p>
+
+          <ul class="card-ingredients" aria-label="Key ingredients">
+            {% for item in recipe.ingredients.all|slice:":3" %}
+              <li><span>{{ item.name }}</span> <strong>{{ item.quantity }}</strong></li>
+            {% endfor %}
+            {% with n=recipe.ingredients.all|length %}
+              {% if n > 3 %}<li class="card-more">+ {{ n|add:"-3" }} more ingredient{{ n|add:"-3"|pluralize }}</li>{% endif %}
+            {% endwith %}
+          </ul>
+
+          <div class="card-actions">
+            <a class="card-button" href="{% url 'recipe_details' recipe.pk %}">View Recipe <span>→</span></a>
+            <form method="post" action="{% url 'toggle_favorite' recipe.pk %}" class="fav-form">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              {% if recipe.pk in saved_ids %}
+                <button type="submit" class="btn-fav is-saved" aria-pressed="true" aria-label="Remove {{ recipe.name }} from favorites">♥ Saved</button>
+              {% else %}
+                <button type="submit" class="btn-fav" aria-pressed="false" aria-label="Favorite {{ recipe.name }}">♡ Favorite</button>
+              {% endif %}
+            </form>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-results-box">
+      <div class="empty-results-icon" aria-hidden="true">🍲</div>
+      {% if total == 0 %}
+        <h3>No Recipes Yet</h3>
+        <p>The recipe catalogue is empty right now. Please check back soon.</p>
+      {% else %}
+        <h3>No Matching Recipes Found</h3>
+        <p>We couldn't find any recipes matching your search criteria. Try clearing your filters or searching for another ingredient.</p>
+        <a class="btn btn-orange" href="{% url 'recipe_list' %}">Clear All Filters</a>
+      {% endif %}
+    </div>
+    {% endif %}
+  </section>
+</main>
+{% endblock %}
